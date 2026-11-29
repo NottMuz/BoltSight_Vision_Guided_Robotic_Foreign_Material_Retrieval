@@ -1,13 +1,14 @@
 """Read selected files and save intermediate images for inspection."""
 import argparse
-from pathlib import Path
+import json
 from datetime import datetime
+from pathlib import Path
 
 import cv2
 from segmentation import segment_frame
 
 # Settings to adjust between runs
-IMAGE_NAME = "c_8_Color.png"
+IMAGE_NAME = "c_4_Color.png"
 SHARPENING_GAIN = 8.0
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -37,12 +38,7 @@ def save_image(path, image):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "inputs",
-        type=Path,
-        nargs="*",
-        default=[DEFAULT_IMAGE],
-    )
+    parser.add_argument("inputs", type=Path, nargs="*", default=[DEFAULT_IMAGE])
     parser.add_argument("--low", type=int, default=60)
     parser.add_argument("--high", type=int, default=150)
     parser.add_argument("--close-size", type=int, default=3)
@@ -62,6 +58,8 @@ def main():
             save_image(dest / f"{step:02d}-{label}.png", image)
         for number, candidate in enumerate(candidates, 1):
             save_image(dest / f"candidate-{number}.png", candidate.mask)
+        records = [dict(candidate=i, shaft=c.shaft) for i, c in enumerate(candidates, 1)]
+        (dest / "orientation.json").write_text(json.dumps(records, indent=2), encoding="utf-8")
         print(f"{dest} | {len(candidates)} candidate(s)")
 
 
