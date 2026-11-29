@@ -1,10 +1,17 @@
 """Read selected files and save intermediate images for inspection."""
 import argparse
 from pathlib import Path
-from tempfile import mkdtemp
+from datetime import datetime
 
 import cv2
 from segmentation import segment_frame
+
+# Settings to adjust between runs
+IMAGE_NAME = "c_8_Color.png"
+SHARPENING_GAIN = 8.0
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_IMAGE = PROJECT_ROOT / "Bolt Images" / "from_Intel_Camera" / IMAGE_NAME
 
 
 def read_images(inputs):
@@ -30,15 +37,21 @@ def save_image(path, image):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("inputs", type=Path, nargs="+")
-    parser.add_argument("--low", type=int, default=40)
-    parser.add_argument("--high", type=int, default=100)
+    parser.add_argument(
+        "inputs",
+        type=Path,
+        nargs="*",
+        default=[DEFAULT_IMAGE],
+    )
+    parser.add_argument("--low", type=int, default=60)
+    parser.add_argument("--high", type=int, default=150)
     parser.add_argument("--close-size", type=int, default=3)
-    parser.add_argument("--gain", type=float, default=0.5)
+    parser.add_argument("--gain", type=float, default=SHARPENING_GAIN)
     parser.add_argument("--min-area", type=int, default=80)
     args = parser.parse_args()
     Path("outputs").mkdir(exist_ok=True)
-    run_dir = Path(mkdtemp(prefix="run-", dir="outputs"))
+    run_dir = Path("outputs") / datetime.now().strftime("run-%Y-%m-%d_%H-%M-%S-%f")
+    run_dir.mkdir()
     for index, (name, frame) in enumerate(read_images(args.inputs), 1):
         stages, candidates = segment_frame(frame, low=args.low, high=args.high,
                                           close_size=args.close_size, gain=args.gain,

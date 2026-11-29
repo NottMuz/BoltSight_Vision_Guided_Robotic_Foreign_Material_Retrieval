@@ -20,8 +20,9 @@ def segment_frame(frame, *, low=40, high=100, close_size=3, gain=0.5, min_area=8
         raise ValueError("Use nonnegative gain and positive minimum area")
 
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    blurred = cv2.GaussianBlur(gray, (0, 0), 1.2)
-    sharp = cv2.addWeighted(gray, 1 + gain, blurred, -gain, 0)
+    denoised = cv2.medianBlur(gray, 7)
+    blurred = cv2.GaussianBlur(denoised, (0, 0), 1.2)
+    sharp = cv2.addWeighted(denoised, 1 + gain, blurred, -gain, 0)
     edges = cv2.Canny(sharp, low, high)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (close_size, close_size))
     closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel)
@@ -47,6 +48,13 @@ def segment_frame(frame, *, low=40, high=100, close_size=3, gain=0.5, min_area=8
         x, y, _, _ = cv2.boundingRect(contour)
         cv2.putText(overlay, str(len(candidates)), (x, max(15, y)), cv2.FONT_HERSHEY_SIMPLEX,
                     0.5, (0, 220, 0), 1, cv2.LINE_AA)
-    stages = dict(gray=gray, sharpened=sharp, edges=edges, closed=closed,
-                  filled=combined, overlay=overlay)
+    stages = dict(
+        gray=gray,
+        denoised=denoised,
+        sharpened=sharp,
+        edges=edges,
+        closed=closed,
+        filled=combined,
+        overlay=overlay,
+    )
     return stages, candidates
