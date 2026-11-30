@@ -5,3 +5,4 @@ __pycache__/
 Assignment_3_Code/outputs/
 Assignment_3_Code/data/input/*
 !Assignment_3_Code/data/input/demo.png
+/Bolt Images/datasets/
